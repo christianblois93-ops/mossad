@@ -2,7 +2,7 @@
 
 Grabador de reuniones para Windows. Detecta cuando entrás a una llamada, te pregunta si graba y te deja la transcripción como un archivo de texto. El audio y el texto quedan en tu computadora: no se sube nada.
 
-**[Descargar la última versión](https://github.com/christianblois93-ops/mossad/releases/latest)**
+**[Conocé Mossad](https://christianblois93-ops.github.io/mossad/)** · **[Descargar la última versión](https://github.com/christianblois93-ops/mossad/releases/latest)**
 
 ## Qué hace
 

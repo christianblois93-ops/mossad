@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Mossad: grabador de reuniones para Windows. Graba y transcribe en tu PC, sin subir nada.">
+<link rel="icon" href="img/icon.png">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Mossad</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one dark world taken from the app itself. A hero with the live "corner of your desktop" on the
+   right, then quiet reading columns; red means recording and green means sound, nowhere else. */
+:root {
+  color-scheme: dark;
+  --ground: #161615;      /* behind everything */
+  --panel: #1f1f1e;       /* bands and cards */
+  --raised: #2a2a28;      /* the app's own card colour */
+  --line: #3a3a37;
+  --ink: #f2f2ef;
+  --soft: #b3b3ad;
+  --faint: #7d7d77;
+  --rec: #f06a6a;         /* recording */
+  --level: #8fcb6b;       /* sound coming in */
+  --paper: #f2f2ef;       /* the primary button, as in the app */
+  --display: "Bricolage Grotesque", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --text: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--ground); color: var(--ink); font: 400 17px/1.6 var(--text); }
+.wrap { max-width: 1120px; margin-inline: auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; line-height: 1.08; text-wrap: balance; margin: 0; letter-spacing: -0.015em; }
+h1 { font-size: clamp(2.5rem, 6.2vw, 4.5rem); }
+h2 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); }
+h3 { font-size: 1.2rem; letter-spacing: 0; }
+p { margin: 0; }
+a { color: inherit; }
+.lead { color: var(--soft); font-size: 1.15rem; max-width: 34em; }
+.label { font: 500 0.78rem/1 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--faint); }
+section { padding-block: clamp(56px, 8vw, 104px); }
+.band { background: var(--panel); border-block: 1px solid var(--line); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+
+/* top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 22px; }
+.brand { display: flex; align-items: center; gap: 12px; font: 700 1.25rem/1 var(--display); text-decoration: none; }
+.brand img { width: 36px; height: 36px; }
+.chip { font: 500 0.8rem/1 var(--mono); color: var(--soft); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; white-space: nowrap; }
+
+/* hero */
+.hero { padding-block: clamp(24px, 4vw, 48px) clamp(56px, 8vw, 96px); }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(28px, 5vw, 64px); align-items: center; }
+.hero-copy { display: grid; gap: 22px; min-width: 0; }
+.hero h1 em { font-style: normal; color: var(--rec); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 10px; font: 600 1rem/1 var(--text); text-decoration: none; border-radius: 10px; padding: 15px 20px; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--paper); color: #1a1a19; border-color: var(--paper); }
+.btn.primary:hover { background: #d9d9d4; }
+.btn:hover { border-color: var(--faint); }
+.btn[aria-disabled="true"] { background: var(--raised); border-color: var(--line); color: var(--soft); cursor: default; }
+.meta { font: 400 0.85rem/1.5 var(--mono); color: var(--faint); }
+
+/* the live corner of a desktop */
+.stage { position: relative; aspect-ratio: 10 / 8.6; max-width: 100%; background: linear-gradient(160deg, #24303a 0%, #1b2026 55%, #171a1e 100%); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; font-family: var(--text); min-width: 0; }
+.doc { position: absolute; left: 5%; top: 6%; width: 66%; bottom: 17%; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: grid; grid-template-rows: auto 1fr; overflow: hidden; transition: opacity .5s, transform .5s; }
+.doc-bar { font: 400 0.68rem/1 var(--mono); color: var(--faint); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-body { padding: 12px 14px; font: 400 clamp(0.62rem, 1.25vw, 0.78rem)/1.55 var(--mono); color: var(--soft); display: grid; align-content: start; gap: 7px; overflow: hidden; }
+.doc-body p { transition: opacity .35s, transform .35s; }
+.doc-body b { color: var(--ink); font-weight: 500; }
+.doc-body .t { color: var(--faint); }
+.float { position: absolute; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 14px 34px rgba(0,0,0,.45); transition: opacity .4s, transform .4s; }
+.ask { right: 4%; bottom: 15%; width: min(58%, 290px); padding: 12px; display: grid; gap: 10px; }
+.ask-head { display: flex; gap: 10px; align-items: center; }
+.badge { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #4a1f1f; display: grid; place-items: center; }
+.badge i { width: 9px; height: 13px; border-radius: 5px; background: var(--rec); display: block; }
+.ask strong, .txt strong { display: block; font-size: 0.86rem; line-height: 1.2; }
+.ask small, .txt small { color: var(--soft); font-size: 0.74rem; }
+.ask-buttons { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.mini { font: 500 0.76rem/1 var(--text); border-radius: 6px; padding: 9px 10px; border: 1px solid var(--line); text-align: center; color: var(--ink); transition: transform .15s, background .15s; }
+.mini.go { background: var(--paper); color: #1a1a19; border-color: var(--paper); }
+.mini.go.pressed { transform: scale(.95); background: #cfcfca; }
+.count { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.count i { display: block; height: 100%; width: 100%; background: var(--faint); transform-origin: left; }
+.pill { right: 4%; bottom: 15%; padding: 8px 12px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--rec); }
+.clock { font: 500 0.8rem/1 var(--mono); }
+.meters { display: grid; gap: 4px; }
+.meter { width: 46px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 40%; background: var(--level); transition: width .12s linear; }
+.pill .mini { padding: 7px 9px; }
+.done { right: 4%; bottom: 15%; padding: 12px; display: flex; gap: 10px; align-items: center; }
+.done .badge { background: #24361a; }
+.done .badge i { width: 12px; height: 7px; border-radius: 0; background: none; border-left: 2px solid var(--level); border-bottom: 2px solid var(--level); transform: rotate(-45deg) translate(1px, -1px); }
+.bar { position: absolute; inset: auto 0 0 0; height: 9.5%; background: rgba(18,18,18,.86); border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-inline: 4%; font: 400 0.68rem/1.2 var(--mono); color: var(--soft); }
+.tray { width: 20px; height: 20px; border-radius: 5px; background: linear-gradient(#34343a, #17171a); display: flex; align-items: center; justify-content: center; gap: 2px; transition: background .3s; }
+.tray i { width: 2px; background: #fff; border-radius: 1px; }
+.tray i:nth-child(1), .tray i:nth-child(3) { height: 6px; }
+.tray i:nth-child(2) { height: 11px; }
+.stage[data-rec="1"] .tray { background: linear-gradient(#f0564f, #c22b2b); }
+.stage[data-rec="2"] .tray { background: linear-gradient(#4c8df0, #2459c4); }
+.off { opacity: 0; transform: translateY(10px); pointer-events: none; }
+.replay { position: absolute; left: 4%; bottom: 1.8%; font: 500 0.68rem/1 var(--mono); color: var(--soft); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; cursor: pointer; }
+.replay:hover { color: var(--ink); border-color: var(--faint); }
+
+/* three moments */
+.moments { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-top: 36px; }
+.moment { padding: 28px; display: grid; gap: 12px; align-content: start; background: var(--panel); border-right: 1px solid var(--line); }
+.moment:last-child { border-right: 0; }
+.moment .label { color: var(--soft); }
+.moment p { color: var(--soft); }
+.head { display: grid; gap: 14px; }
+
+/* privacy */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
+.tracks { display: grid; gap: 14px; font: 400 0.85rem/1.4 var(--mono); color: var(--soft); min-width: 0; }
+.track { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: center; }
+.wave { height: 44px; display: flex; align-items: center; gap: 3px; overflow: hidden; }
+.wave i { flex: none; width: 3px; border-radius: 2px; background: var(--level); }
+.wave.me i { background: var(--ink); }
+.arrow { padding-left: 106px; color: var(--faint); }
+.file { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: var(--ground); color: var(--ink); overflow-wrap: anywhere; }
+.points { display: grid; gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; }
+.points li { padding-left: 22px; position: relative; color: var(--soft); }
+.points li::before { content: ""; position: absolute; left: 0; top: .62em; width: 10px; height: 2px; background: var(--level); }
+.points b { color: var(--ink); font-weight: 600; }
+
+/* what it does */
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 36px; margin-top: 36px; }
+.grid div { display: grid; gap: 6px; align-content: start; border-top: 1px solid var(--line); padding-top: 16px; }
+.grid p { color: var(--soft); font-size: 0.98rem; }
+
+/* compare */
+.scroll { overflow-x: auto; margin-top: 32px; border: 1px solid var(--line); border-radius: 14px; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 0.98rem; }
+th, td { text-align: left; padding: 15px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+thead th { font: 500 0.78rem/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); background: var(--panel); }
+tbody th { font-weight: 500; color: var(--soft); width: 28%; }
+td:nth-child(2) { color: var(--ink); background: rgba(255,255,255,.025); }
+td:nth-child(3) { color: var(--soft); }
+.note { color: var(--faint); font-size: 0.9rem; margin-top: 14px; max-width: 60em; }
+
+/* screenshots */
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 36px; }
+figure { margin: 0; display: grid; gap: 10px; }
+figure img { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--line); }
+figcaption { color: var(--soft); font-size: 0.92rem; }
+
+/* install */
+.install { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: start; margin-top: 36px; }
+ol.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 22px; }
+ol.steps li { counter-increment: s; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; }
+ol.steps li::before { content: counter(s); font: 500 0.9rem/34px var(--mono); width: 34px; height: 34px; text-align: center; border: 1px solid var(--line); border-radius: 50%; color: var(--soft); }
+ol.steps p { color: var(--soft); }
+ol.steps strong { display: block; color: var(--ink); font-weight: 600; }
+kbd { font: 500 0.82em var(--mono); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; color: var(--ink); white-space: nowrap; }
+.needs { border: 1px solid var(--line); border-radius: 14px; background: var(--ground); padding: 24px; display: grid; gap: 14px; }
+dl { margin: 0; display: grid; gap: 12px; }
+dl div { display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 12px; font-size: 0.95rem; }
+dt { color: var(--faint); font: 400 0.8rem/1.9 var(--mono); }
+dd { margin: 0; color: var(--soft); }
+
+/* faq */
+.faq { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 48px; margin-top: 36px; }
+.faq div { display: grid; gap: 8px; align-content: start; }
+.faq p { color: var(--soft); }
+
+/* download */
+.get { text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center; }
+.get .meta { margin-top: 10px; overflow-wrap: anywhere; }
+footer { padding-block: 36px 56px; color: var(--faint); font-size: 0.88rem; display: grid; gap: 8px; }
+
+@media (max-width: 860px) {
+  .hero .wrap, .split, .install, .get { grid-template-columns: minmax(0, 1fr); }
+  .moments, .grid, .shots { grid-template-columns: minmax(0, 1fr); }
+  .moment { border-right: 0; border-bottom: 1px solid var(--line); }
+  .moment:last-child { border-bottom: 0; }
+  .faq { grid-template-columns: minmax(0, 1fr); }
+  .chip.wide { display: none; }
+  body { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .float, .doc, .doc-body p, .meter i, .tray { transition: none; } }
+</style>
+
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="#inicio"><img src="img/icon.png" alt="" width="36" height="36">Mossad</a>
+  <span class="chip">Solo para Windows · v2.2.2</span>
+</header>
+
+<main id="inicio">
+<div class="hero"><div class="wrap">
+  <div class="hero-copy">
+    <p class="label">Grabador de reuniones · gratis · local</p>
+    <h1>Tus reuniones, en texto. <em>Sin salir de tu PC.</em></h1>
+    <p class="lead">Mossad detecta cuando entrás a una llamada, te pregunta si graba y te deja la transcripción como un archivo de texto. El audio nunca se sube a ningún lado.</p>
+    <div class="actions">
+      <a class="btn primary" data-download href="#descargar">Descargar para Windows</a>
+      <a class="btn" href="#como-funciona">Cómo funciona</a>
+    </div>
+    <p class="meta">Versión 2.2.2 · 137 MB · Windows 10 y 11 de 64 bits · sin cuenta ni suscripción</p>
+  </div>
+
+  <div class="stage" id="stage" data-rec="0" aria-label="Demostración: Mossad detecta una reunión, la graba y entrega la transcripción">
+    <div class="doc" id="doc">
+      <div class="doc-bar">2026-11-12_1030_meet_planificacion-del-sprint.md</div>
+      <div class="doc-body" id="lines">
+        <p><span class="t">[00:00:04]</span> <b>Me:</b> Arranquemos por lo que quedó pendiente del sprint pasado.</p>
+        <p><span class="t">[00:00:11]</span> <b>Speaker 1:</b> El inicio de sesión ya está en staging, falta probarlo con el cliente.</p>
+        <p><span class="t">[00:00:19]</span> <b>Speaker 2:</b> Yo puedo tomar el reporte de pagos esta semana.</p>
+        <p><span class="t">[00:00:26]</span> <b>Me:</b> Perfecto. Lo dejo como prioridad y lo revisamos el jueves.</p>
+        <p><span class="t">[00:00:33]</span> <b>Speaker 1:</b> Sumo una cosa: la demo se movió al viernes.</p>
+      </div>
+    </div>
+    <div class="float ask off" id="ask">
+      <div class="ask-head"><span class="badge"><i></i></span><span><strong>Reunión detectada</strong><small>Planificación del sprint</small></span></div>
+      <div class="ask-buttons"><span class="mini go" id="go">● Grabar</span><span class="mini">Ahora no</span></div>
+      <div class="count"><i id="count"></i></div>
+    </div>
+    <div class="float pill off" id="pill">
+      <span class="dot"></span><span class="clock" id="clock">00:00</span>
+      <span class="meters"><span class="meter"><i id="m1"></i></span><span class="meter"><i id="m2"></i></span></span>
+      <span class="mini">Marcar</span><span class="mini">Detener</span>
+    </div>
+    <div class="float done" id="done">
+      <span class="badge"><i></i></span>
+      <span class="txt"><strong>Transcripción lista</strong><small>42 min · Español</small></span>
+      <span class="mini">Abrir</span>
+    </div>
+    <div class="bar"><span class="tray" title="Mossad en la bandeja"><i></i><i></i><i></i></span><span>10:30<br>12/11/2026</span></div>
+    <button class="replay" id="replay" type="button">↻ Ver de nuevo</button>
+  </div>
+</div></div>
+
+<section class="band" id="como-funciona"><div class="wrap">
+  <div class="head">
+    <p class="label">Cómo funciona</p>
+    <h2>Tres momentos, un solo clic</h2>
+  </div>
+  <div class="moments">
+    <div class="moment"><p class="label">1 · Al entrar</p><h3>Te pregunta antes de grabar</h3><p>Cuando Chrome, Edge, Teams, Zoom, Slack, Discord u otra app de llamadas empieza a usar el micrófono, aparece un cartel abajo a la derecha. Si no lo tocás, se cierra solo y no graba nada.</p></div>
+    <div class="moment"><p class="label">2 · Durante</p><h3>Graba y transcribe a la vez</h3><p>Guarda tu micrófono y el sonido de la PC en dos pistas separadas, y va transcribiendo mientras hablan. El ícono de la bandeja se pone rojo para que sepas que está grabando.</p></div>
+    <div class="moment"><p class="label">3 · Al cortar</p><h3>El texto ya está</h3><p>Cuando la llamada termina, Mossad se detiene solo. Como venía transcribiendo, el archivo queda listo en segundos, con horarios y quién dijo qué.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap split">
+  <div>
+    <p class="label">Privacidad</p>
+    <h2 style="margin-top:14px">Todo pasa en tu computadora</h2>
+    <ul class="points">
+      <li><b>El audio no se sube.</b> La transcripción la hace un modelo de voz (Whisper) que corre en tu PC.</li>
+      <li><b>Nadie más entra a la reunión.</b> No hay un bot participante: graba lo que suena y lo que decís desde tu máquina.</li>
+      <li><b>Internet solo una vez.</b> La primera vez descarga el modelo de voz. Después funciona sin conexión.</li>
+      <li><b>Vos decidís cuánto dura el audio.</b> Por defecto se borra a los 15 días; podés no conservarlo o guardarlo siempre. Las transcripciones no se borran nunca.</li>
+    </ul>
+  </div>
+  <div class="tracks" aria-label="Dos pistas de audio que terminan en un archivo de texto en tu PC">
+    <div class="track"><span>Vos<br>micrófono</span><span class="wave me" id="w1"></span></div>
+    <div class="track"><span>Los demás<br>sonido de la PC</span><span class="wave" id="w2"></span></div>
+    <div class="arrow">↓ Whisper, en tu PC</div>
+    <div class="file">Descargas\Meetings Transcriptions\<br>2026-11-12_1030_meet_planificacion-del-sprint.md</div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="head"><p class="label">Qué hace</p><h2>Pensado para usarlo todos los días</h2></div>
+  <div class="grid">
+    <div><h3>Español e inglés</h3><p>Detecta el idioma de cada reunión y respeta las palabras en inglés dentro de una charla en español.</p></div>
+    <div><h3>Quién dijo qué</h3><p>Vos aparecés como “Me”. A los demás los distingue por la voz: Speaker 1, Speaker 2…</p></div>
+    <div><h3>Sin eco</h3><p>Si usás parlantes, quita de tu pista lo que el micrófono toma de ellos, para no duplicar lo que dijeron los otros.</p></div>
+    <div><h3>Tu vocabulario</h3><p>Cargás nombres, productos y siglas de tu trabajo para que salgan bien escritos.</p></div>
+    <div><h3>Marcar un momento</h3><p>Con <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>M</kbd> dejás una marca en la transcripción para volver después. <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>R</kbd> inicia o detiene.</p></div>
+    <div><h3>Discreto</h3><p>Vive en la bandeja, junto al reloj. El indicador flotante es opcional y no se ve cuando compartís pantalla.</p></div>
+    <div><h3>Archivos simples</h3><p>Cada reunión es un archivo de texto con fecha, hora, app y título. Se abre con cualquier editor.</p></div>
+    <div><h3>A tu gusto</h3><p>Modo claro u oscuro, interfaz en español o inglés, y vos elegís qué apps disparan la pregunta.</p></div>
+    <div><h3>Gratis</h3><p>Sin cuenta, sin límite de minutos y sin suscripción.</p></div>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="head"><p class="label">En qué se diferencia</p><h2>Frente a los servicios de notas en la nube</h2></div>
+  <div class="scroll"><table>
+    <thead><tr><th></th><th>Mossad</th><th>Servicio típico en la nube</th></tr></thead>
+    <tbody>
+      <tr><th>Dónde se procesa el audio</th><td>En tu PC</td><td>En los servidores del proveedor</td></tr>
+      <tr><th>Quién entra a la reunión</th><td>Nadie: graba desde tu máquina</td><td>Muchos suman un bot como participante</td></tr>
+      <tr><th>Costo</th><td>Gratis</td><td>Suele haber plan pago o un tope de minutos</td></tr>
+      <tr><th>Cuenta</th><td>No hace falta</td><td>Sí</td></tr>
+      <tr><th>Resumen automático</th><td>No. Te da el texto completo</td><td>Sí, en general</td></tr>
+      <tr><th>Nombres de quienes hablan</th><td>Speaker 1, Speaker 2… por la voz</td><td>Suelen saber quién es cada uno</td></tr>
+      <tr><th>Dónde funciona</th><td>Solo Windows</td><td>Web y varias plataformas</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">Mossad te da la transcripción, no el resumen. Si querés un resumen o los pendientes, le pasás el archivo al asistente que uses y se lo pedís.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="head"><p class="label">Así se ve</p><h2>La app</h2></div>
+  <div class="shots">
+    <figure><img src="img/recording.png" alt="Ventana de Mossad grabando una reunión, con medidores de nivel para vos y los demás" width="1175" height="865" loading="lazy"><figcaption>Mientras graba: el tiempo, los niveles de cada lado y los botones para marcar o detener.</figcaption></figure>
+    <figure><img src="img/home.png" alt="Pantalla de inicio de Mossad con la lista de transcripciones recientes" width="1175" height="865" loading="lazy"><figcaption>Inicio: el estado actual y las últimas transcripciones, a un clic.</figcaption></figure>
+    <figure><img src="img/settings.png" alt="Ajustes de Mossad: apps que disparan la pregunta y tiempos de espera" width="1175" height="865" loading="lazy"><figcaption>Ajustes: qué apps disparan la pregunta y cuánto espera antes de detenerse.</figcaption></figure>
+  </div>
+  <p class="note">Las reuniones de las capturas son inventadas.</p>
+</div></section>
+
+<section id="instalar"><div class="wrap">
+  <div class="head"><p class="label">Instalación</p><h2>Cinco pasos</h2></div>
+  <div class="install">
+    <ol class="steps">
+      <li><p><strong>Descargá el instalador</strong>Es un solo archivo, <span style="white-space:nowrap">MossadSetup-2.2.2.exe</span>, de 137 MB.</p></li>
+      <li><p><strong>Pasá el aviso de Windows</strong>Al abrirlo vas a ver “Windows protegió su PC”. Tocá <kbd>Más información</kbd> y después <kbd>Ejecutar de todas formas</kbd>. Aparece porque el instalador no tiene firma digital, que es un certificado pago.</p></li>
+      <li><p><strong>Instalá</strong>No pide permisos de administrador y se instala solo para tu usuario.</p></li>
+      <li><p><strong>Esperá la primera descarga</strong>La primera vez baja el modelo de voz (1,6 GB). Mientras tanto ya podés grabar; la transcripción llega cuando termina.</p></li>
+      <li><p><strong>Entrá a una reunión</strong>Mossad queda en la bandeja, junto al reloj. Si no ves el ícono, está detrás de la flechita <kbd>^</kbd>: arrastralo a la barra para tenerlo a la vista.</p></li>
+    </ol>
+    <div class="needs">
+      <h3>Qué necesitás</h3>
+      <dl>
+        <div><dt>Sistema</dt><dd>Windows 10 u 11 de 64 bits. No hay versión para Mac ni Linux.</dd></div>
+        <div><dt>Disco</dt><dd>Unos 2,5 GB entre la app y el modelo de voz.</dd></div>
+        <div><dt>Velocidad</dt><dd>Con gráficos integrados Intel transcribe rápido. Sin ellos usa el procesador y tarda más.</dd></div>
+        <div><dt>Probado en</dt><dd>Una sola notebook hasta ahora (Intel Core i7 de 13.ª generación, 32 GB). Si en la tuya algo falla, avisame.</dd></div>
+      </dl>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="head"><p class="label">Preguntas</p><h2>Antes de instalarlo</h2></div>
+  <div class="faq">
+    <div><h3>¿Los demás se enteran de que grabo?</h3><p>La app no les avisa. Avisales vos: en muchos lugares grabar una conversación sin el acuerdo de quienes participan es ilegal, y en cualquier caso es lo correcto.</p></div>
+    <div><h3>¿Cuánto tarda la transcripción?</h3><p>Transcribe durante la llamada. En la notebook de prueba, una reunión de 72 minutos quedó lista unos 15 segundos después de cortar.</p></div>
+    <div><h3>¿Graba sola?</h3><p>No. Siempre pregunta, y si no respondés no graba. También podés empezar a mano desde la bandeja o con el atajo.</p></div>
+    <div><h3>¿Qué tan buena es la transcripción?</h3><p>Buena para seguir una reunión y buscar qué se dijo. Falla más cuando varias personas hablan a la vez y con nombres propios que no cargaste en el vocabulario.</p></div>
+    <div><h3>¿Conviene usar auriculares?</h3><p>Funciona con parlantes, pero con auriculares tu parte sale más limpia porque el micrófono no toma la voz de los demás.</p></div>
+    <div><h3>¿Cómo se actualiza?</h3><p>No se actualiza sola. Cuando haya una versión nueva, bajás el instalador y lo corrés encima: conserva tus ajustes y tu vocabulario.</p></div>
+  </div>
+</div></section>
+
+<section id="descargar"><div class="wrap get">
+  <div>
+    <h2>Mossad 2.2.2 para Windows</h2>
+    <p class="meta">MossadSetup-2.2.2.exe · 137 MB · 14 de noviembre de 2026<br>SHA-256 E7D56D8C3293480646E8923387218A9D8B777765E0031EDB5BE0AD2D12A8DED6</p>
+  </div>
+  <a class="btn primary" data-download href="#descargar">Descargar</a>
+</div></section>
+</main>
+
+<footer class="wrap">
+  <p>Mossad es un proyecto personal, hecho con Claude Code y compartido entre amigos. No tiene relación con ninguna organización ni organismo que lleve ese nombre.</p>
+  <p>Usa el modelo de voz Whisper large-v3-turbo. Grabá solo con el acuerdo de quienes participan.</p>
+</footer>
+
+<script>
+// The address of the installer. Empty until the release is published: the buttons then say so.
+const DOWNLOAD_URL = "https://github.com/christianblois93-ops/mossad/releases/download/v2.2.2/MossadSetup-2.2.2.exe";
+document.querySelectorAll("[data-download]").forEach(link => {
+  if (DOWNLOAD_URL) { link.href = DOWNLOAD_URL; link.target = "_blank"; link.rel = "noopener"; }
+  else { link.setAttribute("aria-disabled", "true"); link.textContent = "Descarga disponible en breve"; }
+});
+
+// still waveforms for the two tracks (heights from a fixed sequence, so they look the same every time)
+function wave(id, seed) {
+  const box = document.getElementById(id); let x = seed;
+  for (let i = 0; i < 70; i++) { x = (x * 9301 + 49297) % 233280; const quiet = (i % 23) > 17;
+    const bar = document.createElement("i"); bar.style.height = (quiet ? 4 : 6 + (x / 233280) * 34) + "px"; box.appendChild(bar); }
+}
+wave("w1", 7); wave("w2", 91);
+
+// the demo: question -> recording with live transcript -> transcript ready. At rest it shows the end.
+const $ = id => document.getElementById(id);
+const stage = $("stage"), lines = [...$("lines").children];
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let run = 0;
+const wait = (ms, mine) => new Promise((go, stop) => setTimeout(() => mine === run ? go() : stop("stale"), ms));
+const show = (el, on) => el.classList.toggle("off", !on);
+function clock(seconds) { return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0"); }
+
+async function play() {
+  const mine = ++run;
+  try {
+    stage.dataset.rec = "0"; show($("done"), false); show($("pill"), false); show($("doc"), false);
+    lines.forEach(l => show(l, false)); $("clock").textContent = "00:00"; $("go").classList.remove("pressed");
+    $("count").style.transition = "none"; $("count").style.transform = "scaleX(1)";
+    await wait(900, mine);
+    show($("ask"), true);
+    requestAnimationFrame(() => { $("count").style.transition = "transform 2.4s linear"; $("count").style.transform = "scaleX(.55)"; });
+    await wait(2200, mine);
+    $("go").classList.add("pressed"); await wait(260, mine);
+    show($("ask"), false); stage.dataset.rec = "1"; await wait(300, mine);
+    show($("pill"), true); show($("doc"), true);
+    let seconds = 0, tick = 0;
+    for (const line of lines) {
+      for (let i = 0; i < 11; i++) {
+        await wait(110, mine); tick++;
+        seconds += 46; $("clock").textContent = clock(seconds);
+        $("m1").style.width = (15 + Math.abs(Math.sin(tick * 1.7)) * 70) + "%";
+        $("m2").style.width = (10 + Math.abs(Math.cos(tick * 1.1)) * 75) + "%";
+      }
+      show(line, true);
+    }
+    await wait(900, mine);
+    $("clock").textContent = "42:10"; show($("pill"), false); stage.dataset.rec = "2"; await wait(1100, mine);
+    stage.dataset.rec = "0"; show($("done"), true);
+    await wait(5200, mine);
+    play();
+  } catch (stale) { /* a newer run took over */ }
+}
+$("replay").addEventListener("click", play);
+if (!calm) play();
+</script>
+</body>
+</html>
