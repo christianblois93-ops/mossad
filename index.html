@@ -187,7 +187,7 @@ footer { padding-block: 36px 56px; color: var(--faint); font-size: 0.88rem; disp
 <body>
 <header class="wrap top">
   <a class="brand" href="#inicio"><img src="img/icon.png" alt="" width="36" height="36">Mossad</a>
-  <span class="chip">Solo para Windows · v2.2.2</span>
+  <span class="chip">Solo para Windows · v2.2.3</span>
 </header>
 
 <main id="inicio">
@@ -200,7 +200,7 @@ footer { padding-block: 36px 56px; color: var(--faint); font-size: 0.88rem; disp
       <a class="btn primary" data-download href="#descargar">Descargar para Windows</a>
       <a class="btn" href="#como-funciona">Cómo funciona</a>
     </div>
-    <p class="meta">Versión 2.2.2 · 137 MB · Windows 10 y 11 de 64 bits · sin cuenta ni suscripción</p>
+    <p class="meta">Versión 2.2.3 · 137 MB · Windows 10 y 11 de 64 bits · sin cuenta ni suscripción</p>
   </div>
 
   <div class="stage" id="stage" data-rec="0" aria-label="Demostración: Mossad detecta una reunión, la graba y entrega la transcripción">
@@ -311,7 +311,7 @@ footer { padding-block: 36px 56px; color: var(--faint); font-size: 0.88rem; disp
   <div class="head"><p class="label">Instalación</p><h2>Cinco pasos</h2></div>
   <div class="install">
     <ol class="steps">
-      <li><p><strong>Descargá el instalador</strong>Es un solo archivo, <span style="white-space:nowrap">MossadSetup-2.2.2.exe</span>, de 137 MB.</p></li>
+      <li><p><strong>Descargá el instalador</strong>Es un solo archivo, <span style="white-space:nowrap">MossadSetup-2.2.3.exe</span>, de 137 MB.</p></li>
       <li><p><strong>Pasá el aviso de Windows</strong>Al abrirlo vas a ver “Windows protegió su PC”. Tocá <kbd>Más información</kbd> y después <kbd>Ejecutar de todas formas</kbd>. Aparece porque el instalador no tiene firma digital, que es un certificado pago.</p></li>
       <li><p><strong>Instalá</strong>No pide permisos de administrador y se instala solo para tu usuario.</p></li>
       <li><p><strong>Esperá la primera descarga</strong>La primera vez baja el modelo de voz (1,6 GB). Mientras tanto ya podés grabar; la transcripción llega cuando termina.</p></li>
@@ -343,8 +343,8 @@ footer { padding-block: 36px 56px; color: var(--faint); font-size: 0.88rem; disp
 
 <section id="descargar"><div class="wrap get">
   <div>
-    <h2>Mossad 2.2.2 para Windows</h2>
-    <p class="meta">MossadSetup-2.2.2.exe · 137 MB · 14 de noviembre de 2026<br>SHA-256 E7D56D8C3293480646E8923387218A9D8B777765E0031EDB5BE0AD2D12A8DED6</p>
+    <h2>Mossad 2.2.3 para Windows</h2>
+    <p class="meta">MossadSetup-2.2.3.exe · 137 MB · 23 de diciembre de 2026<br>SHA-256 BAFFD18BDBE346F9775FA81DBC004F970765D946B30E9F90453C2E4027020E07</p>
   </div>
   <a class="btn primary" data-download href="#descargar">Descargar</a>
 </div></section>
@@ -357,7 +357,7 @@ footer { padding-block: 36px 56px; color: var(--faint); font-size: 0.88rem; disp
 
 <script>
 // The address of the installer. Empty until the release is published: the buttons then say so.
-const DOWNLOAD_URL = "https://github.com/christianblois93-ops/mossad/releases/download/v2.2.2/MossadSetup-2.2.2.exe";
+const DOWNLOAD_URL = "https://github.com/christianblois93-ops/mossad/releases/download/v2.2.3/MossadSetup-2.2.3.exe";
 document.querySelectorAll("[data-download]").forEach(link => {
   if (DOWNLOAD_URL) { link.href = DOWNLOAD_URL; link.target = "_blank"; link.rel = "noopener"; }
   else { link.setAttribute("aria-disabled", "true"); link.textContent = "Descarga disponible en breve"; }
